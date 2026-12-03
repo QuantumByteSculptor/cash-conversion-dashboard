@@ -1,0 +1,34 @@
+{
+  "fixture_note": "Company Facts-shaped excerpt transcribed from the FY2022 and FY2023 10-Ks. The combined CapEx was tagged in the filings with an NVIDIA extension, so the excerpt omits it from Company Facts.",
+  "submissions": {
+    "form": ["10-K", "10-K"],
+    "reportDate": ["2023-01-29", "2022-01-30"],
+    "filingDate": ["2023-02-24", "2022-03-18"],
+    "accessionNumber": ["0001045810-23-000017", "0001045810-22-000036"],
+    "primaryDocument": ["nvda-20230129.htm", "nvda-20220130.htm"]
+  },
+  "companyfacts": {
+    "cik": 1045810,
+    "entityName": "NVIDIA CORP",
+    "facts": {
+      "us-gaap": {
+        "Revenues": {
+          "units": {
+            "USD": [
+              {"start": "2022-01-31", "end": "2023-01-29", "val": 26974000000, "form": "10-K", "filed": "2023-02-24", "accn": "0001045810-23-000017"},
+              {"start": "2021-02-01", "end": "2022-01-30", "val": 26914000000, "form": "10-K", "filed": "2022-03-18", "accn": "0001045810-22-000036"}
+            ]
+          }
+        },
+        "NetCashProvidedByUsedInOperatingActivities": {
+          "units": {
+            "USD": [
+              {"start": "2022-01-31", "end": "2023-01-29", "val": 5641000000, "form": "10-K", "filed": "2023-02-24", "accn": "0001045810-23-000017"},
+              {"start": "2021-02-01", "end": "2022-01-30", "val": 9108000000, "form": "10-K", "filed": "2022-03-18", "accn": "0001045810-22-000036"}
+            ]
+          }
+        }
+      }
+    }
+  }
+}

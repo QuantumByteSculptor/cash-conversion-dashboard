@@ -45,7 +45,7 @@ Financial values come from SEC Company Facts and match the original annual filin
 ## Tests
 
 ```sh
-python -m unittest discover -s tests -v
+python -m unittest discover
 ```
 
 The offline fixtures check annual-period selection, filing attribution, FCF, working capital, and CSV export.

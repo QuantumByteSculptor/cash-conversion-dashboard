@@ -10,6 +10,7 @@ from unittest.mock import patch
 from cash_conversion import TAGS, build_dashboard
 from edgar import EdgarError, annual_filings, get_annual_filings, latest_annual_filings, normalize_query, request_json, resolve_ticker
 
+from presentation import sources
 from revenue import verified_revenue_tag
 
 FIXTURE = Path(__file__).parent / "fixtures" / "apple_2025.json"
@@ -121,6 +122,10 @@ class ParsingAndCashConversionTests(unittest.TestCase):
             with self.subTest(heading=short_heading):
                 self.income_statement = statement.replace(heading, short_heading)
                 self.assertEqual(self.figures()["FCF margin"].value, Decimal(98767) / Decimal(416161))
+        self.income_statement = statement.replace(
+            f"<div>{heading}</div>\n<table>", "<table>\n<tr><th>Income Statements</th></tr>",
+        )
+        self.assertEqual(self.figures()["FCF margin"].value, Decimal(98767) / Decimal(416161))
         comprehensive = statement.replace(heading, "COMPREHENSIVE IN COME STATEMENTS")
         self.assertIsNone(verified_revenue_tag(comprehensive))
 
@@ -182,6 +187,69 @@ class ParsingAndCashConversionTests(unittest.TestCase):
         capex = ifrs.pop("PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities")
         ifrs["PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets"] = capex
         self.assertIsNone(self.figures()["Free cash flow"].value)
+
+
+class NvidiaLegacyCapexTests(unittest.TestCase):
+    def setUp(self):
+        fixture = json.loads(FIXTURE.with_name("nvda_legacy_capex.json").read_text())
+        self.filings = latest_annual_filings(annual_filings("0001045810", fixture["submissions"]))
+        self.payload = fixture["companyfacts"]
+        self.revenue_tags = {filing.accession: "us-gaap:Revenues" for filing in self.filings}
+
+    def assert_legacy_capex_missing(self):
+        years = build_dashboard(self.payload, self.filings, self.revenue_tags)
+        legacy = [year for year in years if year.filing.end.year in (2022, 2023)]
+        self.assertEqual(len(legacy), 2)
+        for year in legacy:
+            with self.subTest(fiscal_year=year.filing.end.year):
+                self.assertIsNotNone(year.figures["Operating cash flow"].value)
+                self.assertIsNotNone(year.figures["Revenue"].value)
+                for label in ("CapEx", "Free cash flow", "FCF margin"):
+                    self.assertIsNone(year.figures[label].value)
+                source_table, _ = sources(year)
+                self.assertIn("not disclosed", source_table)
+                self.assertIn(year.filing.url, source_table)
+
+    def test_company_facts_leaves_custom_tagged_capex_undisclosed(self):
+        self.assert_legacy_capex_missing()
+
+    def test_recent_nvidia_standard_capex_preserves_fcf_and_source_scope(self):
+        filing = replace(self.filings[0], end=date(2026, 1, 25), filed=date(2026, 2, 25),
+                         accession="0001045810-26-000021", document="nvda-20260125.htm")
+        values = {
+            "NetCashProvidedByUsedInOperatingActivities": 102718,
+            "PaymentsToAcquireProductiveAssets": 6042,
+            "Revenues": 215938,
+        }
+        concepts = {
+            tag: {"units": {"USD": [
+                {"start": "2025-01-27", "end": str(filing.end), "val": amount * MILLION,
+                 "form": filing.form, "filed": str(filing.filed), "accn": filing.accession},
+            ]}}
+            for tag, amount in values.items()
+        }
+        year, = build_dashboard({"facts": {"us-gaap": concepts}}, [filing], {filing.accession: "us-gaap:Revenues"})
+        self.assertEqual(year.figures["CapEx"].value, 6042 * MILLION)
+        self.assertEqual(year.figures["Free cash flow"].value, 96676 * MILLION)
+        self.assertEqual(year.figures["FCF margin"].value, Decimal(96676) / Decimal(215938))
+        source_table, _ = sources(year)
+        self.assertIn("us-gaap:PaymentsToAcquireProductiveAssets", source_table)
+        self.assertIn("can include intangibles", source_table)
+        self.assertIn(filing.url, source_table)
+
+    def test_later_standard_tag_cannot_backfill_original_filing(self):
+        later = replace(self.filings[0], end=date(2025, 1, 26), filed=date(2025, 2, 26),
+                        accession="0001045810-25-000023", document="nvda-20250126.htm")
+        self.filings.insert(0, later)
+        facts = self.payload["facts"]["us-gaap"]
+        # Simulate later comparative observations with a supported concept.
+        facts["PaymentsToAcquireProductiveAssets"] = {"units": {"USD": [
+            {"start": "2022-01-31", "end": "2023-01-29", "val": 1833 * MILLION,
+             "form": later.form, "filed": str(later.filed), "accn": later.accession},
+            {"start": "2021-02-01", "end": "2022-01-30", "val": 976 * MILLION,
+             "form": later.form, "filed": str(later.filed), "accn": later.accession},
+        ]}}
+        self.assert_legacy_capex_missing()
 
 
 class EdgarTests(unittest.TestCase):
