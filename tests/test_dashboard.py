@@ -114,6 +114,34 @@ class ParsingAndCashConversionTests(unittest.TestCase):
         self.assertEqual(self.figures()["Change in NWC"].value, 5731 * MILLION)
 
 
+    def test_short_income_statement_heading_supports_microsoft_layout(self):
+        heading = "CONSOLIDATED STATEMENTS OF OPERATIONS"
+        statement = self.income_statement
+        for short_heading in ("Income Statements", "INC OME STATEMENTS", "Income Statements (In millions)"):
+            with self.subTest(heading=short_heading):
+                self.income_statement = statement.replace(heading, short_heading)
+                self.assertEqual(self.figures()["FCF margin"].value, Decimal(98767) / Decimal(416161))
+        comprehensive = statement.replace(heading, "COMPREHENSIVE IN COME STATEMENTS")
+        self.assertIsNone(verified_revenue_tag(comprehensive))
+
+    def test_productive_asset_capex_fallback_keeps_the_filed_tag_and_scope(self):
+        ppe_tag = "PaymentsToAcquirePropertyPlantAndEquipment"
+        broad_tag = "PaymentsToAcquireProductiveAssets"
+        ppe = self.concepts.pop(ppe_tag)
+        annual_capex = ppe["units"]["USD"][0]
+        self.concepts[broad_tag] = {"units": {"USD": [{**annual_capex, "val": 6042 * MILLION}]}}
+
+        figures = self.figures()
+        capex = figures["CapEx"]
+        self.assertEqual(capex.value, 6042 * MILLION)
+        self.assertEqual(capex.inputs[0].tag, f"us-gaap:{broad_tag}")
+        self.assertEqual(capex.inputs[0].filing, self.filings[0])
+        self.assertIn("intangibles", capex.method)
+        self.assertEqual(figures["Free cash flow"].value, (111482 - 6042) * MILLION)
+
+        self.concepts[ppe_tag] = ppe
+        self.assertEqual(self.figures()["CapEx"].inputs[0].tag, f"us-gaap:{ppe_tag}")
+
     def test_partial_contract_revenue_never_substitutes_for_total(self):
         self.income_statement = self.income_statement.replace(
             'name="us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax">416,161',

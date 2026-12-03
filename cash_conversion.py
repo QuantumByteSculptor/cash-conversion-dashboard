@@ -9,10 +9,17 @@ from operator import add, sub, truediv
 
 from edgar import Filing
 
+PRODUCTIVE_ASSETS_CAPEX = "us-gaap:PaymentsToAcquireProductiveAssets"
+
+
 # Ordered alternatives with explicitly supported taxonomy namespaces.
 TAGS = {
     "Operating cash flow": ("us-gaap:NetCashProvidedByUsedInOperatingActivities", "ifrs-full:CashFlowsFromUsedInOperatingActivities"),
-    "CapEx": ("us-gaap:PaymentsToAcquirePropertyPlantAndEquipment", "ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"),
+    "CapEx": (
+        "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+        "ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",
+        PRODUCTIVE_ASSETS_CAPEX,
+    ),
     "Revenue": (
         "us-gaap:Revenues", "us-gaap:SalesRevenueNet",
         "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
@@ -118,7 +125,8 @@ def find_fact(
         }
         if len(matching) == 1:
             fact = matching.pop()
-            return Figure(fact.value, fact.unit, (fact,), fact.tag)
+            method = "Productive asset purchases, which can include intangibles" if tag == PRODUCTIVE_ASSETS_CAPEX else tag
+            return Figure(fact.value, fact.unit, (fact,), method)
         if matching:
             break
     return Figure(None, method=" / ".join(tags))

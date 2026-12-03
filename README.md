@@ -2,7 +2,7 @@
 
 A Streamlit dashboard for up to five completed fiscal years of cash flow and working capital. Enter a US-listed company's ticker or CIK. Each disclosed figure links to its annual SEC filing.
 
-[Run locally](#run-locally) · [Apple reconciliation](reconciliation.md) · [Data and calculations](METHODOLOGY.md) · [MIT license](LICENSE)
+[Run locally](#run-locally) · [Research note (PDF)](figures/research-note.pdf) · [Apple reconciliation](reconciliation.md) · [Data and calculations](METHODOLOGY.md) · [MIT license](LICENSE)
 
 ## What you can explore
 

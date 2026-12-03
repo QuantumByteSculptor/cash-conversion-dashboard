@@ -16,6 +16,7 @@ INCOME_ANCHORS = {
 REVENUE_LABEL = re.compile(r"(?:total )?(?:net )?(?:revenues?|sales)(?: net)?")
 INCOME_HEADING = re.compile(
     r"consolidated (?:(?:income|earnings) statements?|statements? of (?:income|operations|earnings|profit))"
+    r"|(?<!comprehensive )\bin\s*c\s*ome sta\s*tements?\b(?=\s*(?:\(|$))"
 )
 
 
